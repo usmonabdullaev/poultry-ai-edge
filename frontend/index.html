@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poultry AI Edge — Автономный узел управления</title>
+  <link rel="stylesheet" href="vendor/bootstrap.min.css" />
+  <link rel="stylesheet" href="vendor/bootstrap-icons.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Top Navbar -->
+  <nav class="navbar edge-navbar px-3 py-2 mb-3">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-cpu-fill text-info fs-4"></i>
+        <div>
+          <span class="fw-bold fs-5">Poultry AI Edge</span>
+          <span class="badge bg-secondary ms-2">Автономный режим</span>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-3 small">
+        <div id="wsStatusBadge" class="d-flex align-items-center">
+          <span class="status-dot offline"></span>
+          <span>WebSocket: Подключение...</span>
+        </div>
+        <div id="plcStatusBadge" class="badge bg-dark border border-secondary px-2 py-1">
+          ПЛК: Проверка...
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-fluid px-3 px-md-4 pb-5">
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-tabs mb-4" id="mainTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="dashboard-tab" data-bs-toggle="tab" data-bs-target="#dashboard-pane" type="button" role="tab">
+          <i class="bi bi-speedometer2 me-1"></i> Пульт управления
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="incidents-tab" data-bs-toggle="tab" data-bs-target="#incidents-pane" type="button" role="tab">
+          <i class="bi bi-exclamation-triangle me-1"></i> Тревоги ИИ
+          <span id="pendingIncidentsBadge" class="badge rounded-pill bg-danger ms-1 d-none">0</span>
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="schedules-tab" data-bs-toggle="tab" data-bs-target="#schedules-pane" type="button" role="tab">
+          <i class="bi bi-calendar-check me-1"></i> Расписания
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content">
+      <!-- TAB 1: DASHBOARD -->
+      <div class="tab-pane fade show active" id="dashboard-pane" role="tabpanel">
+        <div class="row g-3 mb-4" id="hardwareCardsContainer">
+          <!-- Hardware cards rendered by hardware.js -->
+        </div>
+
+        <div class="row g-3">
+          <div class="col-lg-8">
+            <div class="card edge-card p-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0"><i class="bi bi-graph-up text-info me-2"></i>Телеметрия микроклимата птичника</h6>
+                <span class="small text-secondary" id="telemetryLastValues">Ожидание данных...</span>
+              </div>
+              <div style="height: 280px;">
+                <canvas id="telemetryChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="card edge-card p-3 h-100">
+              <h6 class="mb-3"><i class="bi bi-hdd-network text-info me-2"></i>Состояние узла связи</h6>
+              <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
+                <li class="d-flex justify-content-between border-bottom border-secondary-subtle pb-2">
+                  <span class="text-secondary">WebSocket шина:</span>
+                  <span id="connWsText" class="fw-semibold">—</span>
+                </li>
+                <li class="d-flex justify-content-between border-bottom border-secondary-subtle pb-2">
+                  <span class="text-secondary">Контроллер ПЛК:</span>
+                  <span id="connPlcText" class="fw-semibold">—</span>
+                </li>
+                <li class="d-flex justify-content-between border-bottom border-secondary-subtle pb-2">
+                  <span class="text-secondary">Расход воды (текущий):</span>
+                  <span id="connWaterFlow" class="fw-semibold">— л/мин</span>
+                </li>
+                <li class="d-flex justify-content-between">
+                  <span class="text-secondary">Защита дозатора (Coil 2):</span>
+                  <span class="text-success fw-semibold">Макс. 10 сек / цикл</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: INCIDENTS -->
+      <div class="tab-pane fade" id="incidents-pane" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">Инциденты компьютерного зрения (Human-in-the-loop)</h5>
+          <button id="simulateAlertBtn" class="btn btn-warning btn-sm fw-semibold">
+            <i class="bi bi-lightning-charge-fill me-1"></i> Симулировать тревогу ИИ
+          </button>
+        </div>
+        <div class="row g-3" id="incidentsContainer">
+          <!-- Incident cards rendered by incidents.js -->
+        </div>
+      </div>
+
+      <!-- TAB 3: SCHEDULES -->
+      <div class="tab-pane fade" id="schedules-pane" role="tabpanel">
+        <div class="row g-3">
+          <div class="col-lg-4">
+            <div class="card edge-card p-3">
+              <h6 class="mb-3"><i class="bi bi-plus-circle text-info me-2"></i>Новое расписание</h6>
+              <form id="scheduleForm" class="d-flex flex-column gap-3">
+                <div>
+                  <label class="form-label small">Название задачи</label>
+                  <input type="text" class="form-control" id="schedName" placeholder="Утреннее кормление" required />
+                </div>
+                <div>
+                  <label class="form-label small">Оборудование</label>
+                  <select class="form-select" id="schedDevice" required>
+                    <option value="feeder">Шнек подачи корма (Coil 0)</option>
+                    <option value="water">Клапан подачи воды (Coil 1)</option>
+                    <option value="lighting">Освещение птичника (Coil 3)</option>
+                  </select>
+                </div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small">Время (ЧЧ:ММ)</label>
+                    <input type="time" class="form-control" id="schedTime" value="08:00" required />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small">Длительность (сек)</label>
+                    <input type="number" class="form-control" id="schedDuration" min="5" max="3600" value="60" required />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-info fw-semibold">
+                  <i class="bi bi-save me-1"></i> Сохранить расписание
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div class="col-lg-8">
+            <div class="card edge-card p-3">
+              <h6 class="mb-3"><i class="bi bi-list-task text-info me-2"></i>Активные расписания (APScheduler + PostgreSQL)</h6>
+              <div class="table-responsive">
+                <table class="table table-edge align-middle mb-0">
+                  <thead>
+                    <tr class="small text-secondary">
+                      <th>Задача</th>
+                      <th>Устройство</th>
+                      <th>Время</th>
+                      <th>Длит.</th>
+                      <th>Статус</th>
+                      <th class="text-end">Действия</th>
+                    </tr>
+                  </thead>
+                  <tbody id="schedulesTableBody">
+                    <!-- Rendered by schedules.js -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Medicine Confirmation Modal -->
+  <div class="modal fade" id="medicineConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title text-warning">
+            <i class="bi bi-shield-exclamation me-2"></i>Подтверждение дозирования
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          Вы уверены, что хотите подать медикаменты на <strong>5 секунд</strong>?
+          <div class="small text-secondary mt-2">
+            Защита от передозировки автоматически отключит Coil 2 по истечении 5 секунд (максимум 10 сек).
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="button" class="btn btn-warning fw-semibold" id="confirmMedicineBtn">
+            Подтвердить подачу (5 сек)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live AI Alert Modal (Popup when new incident arrives) -->
+  <div class="modal fade" id="liveAlertModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-danger">
+        <div class="modal-header bg-danger bg-opacity-25">
+          <h5 class="modal-title text-danger-emphasis">
+            <i class="bi bi-exclamation-octagon-fill me-2"></i>Обнаружена аномалия ИИ!
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="liveAlertModalBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="liveAlertRejectBtn">Отклонить</button>
+          <button type="button" class="btn btn-success fw-semibold" id="liveAlertApproveBtn">
+            Одобрить подачу лекарств (5 сек)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+  <script src="vendor/bootstrap.bundle.min.js"></script>
+  <script src="vendor/chart.umd.js"></script>
+  <script src="js/hardware.js"></script>
+  <script src="js/incidents.js"></script>
+  <script src="js/schedules.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

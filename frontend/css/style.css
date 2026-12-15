@@ -1,0 +1,111 @@
+:root {
+  --edge-bg: #0f172a;
+  --edge-surface: #1e293b;
+  --edge-border: #334155;
+  --edge-text: #f1f5f9;
+  --edge-muted: #94a3b8;
+}
+
+body {
+  background-color: var(--edge-bg);
+  color: var(--edge-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+
+.edge-navbar {
+  background-color: var(--edge-surface);
+  border-bottom: 1px solid var(--edge-border);
+}
+
+.edge-card {
+  background-color: var(--edge-surface);
+  border: 1px solid var(--edge-border);
+  border-radius: 0.75rem;
+  color: var(--edge-text);
+}
+
+.edge-card-active {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+}
+
+.nav-tabs {
+  border-bottom-color: var(--edge-border);
+}
+
+.nav-tabs .nav-link {
+  color: var(--edge-muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.75rem 1.25rem;
+  font-weight: 500;
+}
+
+.nav-tabs .nav-link:hover {
+  color: var(--edge-text);
+}
+
+.nav-tabs .nav-link.active {
+  color: #38bdf8;
+  background-color: transparent;
+  border-bottom-color: #38bdf8;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+.status-dot.online {
+  background-color: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+
+.status-dot.offline {
+  background-color: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+}
+
+.incident-img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  background-color: #0b1120;
+}
+
+.table-edge {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--edge-text);
+  --bs-table-border-color: var(--edge-border);
+}
+
+.form-control,
+.form-select {
+  background-color: #0f172a;
+  border-color: var(--edge-border);
+  color: var(--edge-text);
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: #0f172a;
+  border-color: #38bdf8;
+  color: var(--edge-text);
+  box-shadow: 0 0 0 0.2rem rgba(56, 189, 248, 0.2);
+}
+
+.modal-content {
+  background-color: var(--edge-surface);
+  color: var(--edge-text);
+  border: 1px solid var(--edge-border);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--edge-border);
+}
