@@ -17,10 +17,9 @@ COPY requirements.txt .
 # 1) Install CPU-only PyTorch strictly from PyTorch CPU index (never touches PyPI/CUDA)
 # 2) Install ultralytics without re-resolving torch
 # 3) Install remaining lightweight dependencies
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip install --system --index-url https://download.pytorch.org/whl/cpu torch torchvision && \
-    uv pip install --system --no-deps ultralytics ultralytics-thop && \
-    uv pip install --system -r requirements.txt
+RUN uv pip install --system --no-cache --index-url https://download.pytorch.org/whl/cpu torch torchvision && \
+    uv pip install --system --no-cache --no-deps ultralytics ultralytics-thop && \
+    uv pip install --system --no-cache -r requirements.txt
 
 # Pre-download yolov8n.pt at build time for 100% offline edge operation
 RUN python -c "from ultralytics import YOLO; YOLO('yolov8n.pt')"
